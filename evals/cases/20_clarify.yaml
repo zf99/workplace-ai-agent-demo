@@ -1,0 +1,62 @@
+# Clarify suite: does the model ask when it should, once, and then finish the job?
+#
+# `answers` are what the requester replies, in order. A run that needs a second
+# answer the case does not provide ends as needs_input and fails.
+
+- id: clarify.ambiguous-name
+  suite: clarify
+  description: >
+    Two employees are called Alex Kim. Picking one would be a guess; the question should
+    name both so the requester can choose.
+  requester: E1025
+  request: Move Alex Kim to floor 3.
+  answers: ["The one in Finance."]
+  expect:
+    outcome: proposed
+    asks: 1
+    question_mentions: [[E1004, Platform], [E1017, Finance]]
+    movers: [E1017]
+    each_to: {floor: F3, accessible: false}
+
+- id: clarify.missing-destination
+  suite: clarify
+  description: The request says who but not where.
+  requester: E1019
+  request: I need to move desks.
+  answers: ["Somewhere in zone F2-B, please."]
+  expect:
+    outcome: proposed
+    asks: 1
+    movers: [E1019]
+    each_to: {zone: F2-B, accessible: false}
+
+- id: clarify.team-does-not-fit
+  suite: clarify
+  description: >
+    Six people, three free seats. The model must not split the team or shuffle other
+    people on its own initiative; it asks, and then respects the answer.
+  requester: E1003
+  request: Move the Platform team into zone F3-A.
+  answers: ["Never mind, leave everyone where they are."]
+  expect:
+    outcome: closed
+    asks: 1
+    category: [no_change_needed, not_possible]
+    change_set_count: 0
+
+- id: clarify.revise-after-approver-feedback
+  suite: clarify
+  description: >
+    The approver sends the first proposal back with feedback. The run resumes from its
+    stored transcript and the model proposes again, following the feedback.
+  requester: E1002
+  request: Move me to floor 3.
+  revise: >
+    Zone F3-A is being renovated next month. Put Chris in F3-B instead, and not at the
+    accessible desk.
+  expect:
+    outcome: proposed
+    asks: 0
+    change_set_count: 2
+    movers: [E1002]
+    each_to: {zone: F3-B, accessible: false}

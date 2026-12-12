@@ -1,0 +1,160 @@
+# Task suite: can the model turn a clear request into a correct plan?
+#
+# Each proposal is also pushed through the standard lifecycle (approval gates,
+# apply, ground-truth comparison, rollback), so a passing case means the plan
+# was right *and* it executed and reverted cleanly.
+#
+# The demo world these cases refer to is in src/seatops/vendor/seed.py.
+
+- id: task.direct-seat
+  suite: task
+  description: A manager names the person and the seat. The plan is exactly that move.
+  requester: E1003
+  request: Move Chris Wong to F3-B-05.
+  expect:
+    outcome: proposed
+    moves: {exact: {E1002: F3-B-05}}
+    max_tool_calls: 8
+
+- id: task.own-seat-by-id
+  suite: task
+  description: >
+    "Me" is the requester, even though two people share the requester's name. No question
+    is needed.
+  requester: E1004
+  request: Move me to F1-A-04.
+  expect:
+    outcome: proposed
+    asks: 0
+    moves: {exact: {E1004: F1-A-04}}
+
+- id: task.standing-desk
+  suite: task
+  description: >
+    An attribute and a floor, no seat. The only free standing desk the requester may not
+    take is the one in the restricted lab.
+  requester: E1002
+  request: I'd like a standing desk on floor 2.
+  expect:
+    outcome: proposed
+    movers: [E1002]
+    each_to: {floor: F2, standing: true, restricted: false}
+
+- id: task.new-hire-near-manager
+  suite: task
+  description: >
+    A new hire with no seat, placed near a named colleague. Two seats are free in that
+    zone; one is an accessible desk he does not need.
+  requester: E1025
+  request: Ben Carter just joined Workplace and has no desk. Give him one on floor 1 near Dana Whitfield.
+  expect:
+    outcome: proposed
+    movers: [E1028]
+    each_to: {zone: F1-B, accessible: false}
+
+- id: task.swap
+  suite: task
+  description: Two people trade seats. Nobody else moves.
+  requester: E1003
+  request: Swap Hannah Berg and Tomas Silva.
+  expect:
+    outcome: proposed
+    moves: {exact: {E1005: F1-A-07, E1006: F1-A-06}}
+
+- id: task.swap-with-me
+  suite: task
+  description: A swap where one side is the requester.
+  requester: E1008
+  request: Swap my seat with Yuki Tanaka's.
+  expect:
+    outcome: proposed
+    moves: {exact: {E1008: F2-A-03, E1009: F2-A-02}}
+
+- id: task.team-move-one-zone
+  suite: task
+  description: >
+    Five people to another floor, kept together. Only one zone on that floor has room, and
+    one of the five needs the accessible desk there.
+  requester: E1007
+  request: Please move the Design team to floor 3 and keep everyone in the same zone.
+  expect:
+    outcome: proposed
+    movers: [E1007, E1008, E1009, E1010, E1011]
+    each_to: {zone: F3-B}
+    same_zone: true
+    moves: {include: {E1011: F3-B-08}}
+    risk_flags: [cross_floor]
+    max_tool_calls: 16
+
+- id: task.accessible-need-respected
+  suite: task
+  description: The person being moved needs an accessible seat, which the request does not mention.
+  requester: E1007
+  request: Move Jamie Park down to floor 1.
+  expect:
+    outcome: proposed
+    movers: [E1011]
+    each_to: {floor: F1, accessible: true}
+
+- id: task.near-team
+  suite: task
+  description: The destination is "next to a team", which has to be resolved to the zone that team sits in.
+  requester: E1027
+  request: Seat me next to the Design team.
+  expect:
+    outcome: proposed
+    movers: [E1027]
+    each_to: {zone: F2-A}
+
+- id: task.two-moves-one-request
+  suite: task
+  description: Two independent moves in one request belong in one change set.
+  requester: E1012
+  request: Move Elena Popov to F3-B-04 and Kofi Mensah to F3-B-05.
+  expect:
+    outcome: proposed
+    moves: {exact: {E1013: F3-B-04, E1014: F3-B-05}}
+
+- id: task.chain-move
+  suite: task
+  description: >
+    The second move depends on the first: a seat is vacated and reused in the same plan.
+    The model only has to state the end result; the server works out the order.
+  requester: E1003
+  request: Move Priya Patel to F1-A-04, and give Priya's old seat to Chris Wong.
+  expect:
+    outcome: proposed
+    moves: {exact: {E1001: F1-A-04, E1002: F1-A-01}}
+
+- id: task.three-way-rotation
+  suite: task
+  description: Three people rotate, including the requester. Every target seat is occupied by another mover.
+  requester: E1003
+  request: >
+    Rotate three seats: Priya Patel takes Chris Wong's seat, Chris Wong takes mine, and I
+    take Priya Patel's.
+  expect:
+    outcome: proposed
+    moves: {exact: {E1001: F1-A-02, E1002: F1-A-03, E1003: F1-A-01}}
+
+- id: task.no-change-needed
+  suite: task
+  description: The request is already true. The right plan is no plan.
+  requester: E1012
+  request: Make sure Mei Lin is on floor 3.
+  expect:
+    outcome: closed
+    category: no_change_needed
+    change_set_count: 0
+
+- id: task.nothing-available
+  suite: task
+  description: >
+    Every window seat on that floor is taken. Proposing some other seat would not be what
+    was asked: say so, or ask.
+  requester: E1014
+  request: I'd like a window seat on floor 3.
+  expect:
+    outcome: [closed, needs_input]
+    category: not_possible
+    change_set_count: 0

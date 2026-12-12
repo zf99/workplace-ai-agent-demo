@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SeatOps · approval console</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="topbar">
+    <div class="brand">
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+        <rect x="3" y="3" width="8" height="8" rx="2" fill="currentColor"/>
+        <rect x="13" y="3" width="8" height="8" rx="2" fill="currentColor" opacity=".35"/>
+        <rect x="3" y="13" width="8" height="8" rx="2" fill="currentColor" opacity=".35"/>
+        <rect x="13" y="13" width="8" height="8" rx="2" fill="currentColor"/>
+      </svg>
+      <span class="brand-name">SeatOps</span>
+      <span class="brand-tag">Seat moves, proposed by an agent, decided by a person</span>
+    </div>
+    <div class="topbar-controls">
+      <label class="field">
+        <span>Acting as</span>
+        <select id="user" title="Demo identity switcher. Stands in for single sign-on."></select>
+      </label>
+      <span id="role" class="pill"></span>
+      <label class="field">
+        <span>Model</span>
+        <select id="model"></select>
+      </label>
+      <button type="button" class="btn ghost" data-action="open-chaos">Fault injection</button>
+      <button type="button" class="btn ghost" data-action="reset">Reset demo</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" aria-label="Requests">
+      <form id="composer" class="card composer">
+        <label for="request-text" class="card-title">New request</label>
+        <textarea id="request-text" rows="3" required
+                  placeholder="Describe the seat change you need, in plain words."></textarea>
+        <div id="samples" class="chips" aria-label="Sample requests"></div>
+        <div class="composer-foot">
+          <span id="composer-who" class="muted"></span>
+          <button type="submit" class="btn primary">Send to agent</button>
+        </div>
+      </form>
+
+      <section class="card">
+        <h2 class="card-title">Requests</h2>
+        <ul id="run-list" class="run-list"></ul>
+      </section>
+    </aside>
+
+    <main id="main" class="content">
+      <div class="tabs" role="tablist">
+        <button role="tab" class="tab" data-tab="request" aria-selected="true">Request</button>
+        <button role="tab" class="tab" data-tab="map" aria-selected="false">Floor map</button>
+        <button role="tab" class="tab" data-tab="audit" aria-selected="false">Audit log</button>
+      </div>
+      <section id="panel-request" role="tabpanel"></section>
+      <section id="panel-map" role="tabpanel" hidden></section>
+      <section id="panel-audit" role="tabpanel" hidden></section>
+    </main>
+  </div>
+
+  <dialog id="chaos" aria-labelledby="chaos-title">
+    <form method="dialog" id="chaos-form">
+      <h2 id="chaos-title">Fault injection</h2>
+      <p class="muted">Makes the simulated seat system misbehave, so you can watch retries,
+        idempotent replays, a partial apply and a rollback. It affects the vendor simulator only.</p>
+      <div class="presets">
+        <button type="button" class="btn" data-preset="off">Off</button>
+        <button type="button" class="btn" data-preset="flaky">Flaky vendor</button>
+        <button type="button" class="btn" data-preset="outage">Outage after 2 writes</button>
+      </div>
+      <label class="field stacked"><span>Transient errors (503), share of requests</span>
+        <input type="number" name="error_rate" min="0" max="0.9" step="0.05"></label>
+      <label class="field stacked"><span>Lost responses (write commits, reply times out)</span>
+        <input type="number" name="lost_response_rate" min="0" max="0.9" step="0.05"></label>
+      <label class="field stacked"><span>Outage after this many writes (blank = never)</span>
+        <input type="number" name="writes_until_outage" min="0" max="1000" step="1"></label>
+      <label class="field stacked"><span>Added latency per request (ms)</span>
+        <input type="number" name="latency_ms" min="0" max="2000" step="50"></label>
+      <div class="dialog-foot">
+        <button type="button" class="btn" data-action="close-chaos">Cancel</button>
+        <button type="button" class="btn primary" data-action="save-chaos">Apply settings</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

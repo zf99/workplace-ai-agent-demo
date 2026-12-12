@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.env
+data/
+evals/reports/*
+!evals/reports/.gitkeep
+!evals/reports/baseline-*
+!evals/reports/finding-*
+.DS_Store
+.claude/
+outreach/
